@@ -4,14 +4,16 @@
       <stop offset="0%" stop-color="#1e1035" />
       <stop offset="100%" stop-color="#09090b" />
     </linearGradient>
-    <linearGradient id="grapeGrad" x1="64" y1="64" x2="448" y2="448" gradientUnits="userSpaceOnUse">
+    <linearGradient id="grapeGradient" x1="48" y1="48" x2="464" y2="464" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#8b5cf6" />
-      <stop offset="55%" stop-color="#a855f7" />
+      <stop offset="50%" stop-color="#a855f7" />
       <stop offset="100%" stop-color="#d946ef" />
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="128" fill="url(#bgGrad)" />
-  <rect x="44" y="44" width="424" height="424" rx="108" fill="url(#grapeGrad)" fill-opacity="0.14" stroke="url(#grapeGrad)" stroke-width="14" />
-  <path d="M138 350V184C138 170 154 162 166 171L256 248L346 171C358 162 374 170 374 184V350" stroke="url(#grapeGrad)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="256" cy="332" r="24" fill="#e879f9" />
+  <rect x="44" y="60" width="424" height="392" rx="108" fill="url(#grapeGradient)" fill-opacity="0.14" stroke="url(#grapeGradient)" stroke-width="14" />
+  <path d="M336 196H468V276H336C313.9 276 296 258.1 296 236C296 213.9 313.9 196 336 196Z" fill="url(#grapeGradient)" fill-opacity="0.22" />
+  <path d="M126 356V178L216 268L296 188L386 150" stroke="url(#grapeGradient)" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M386 150V356" stroke="url(#grapeGradient)" stroke-width="32" stroke-linecap="round" />
+  <path d="M344 146L386 150L376 192" stroke="#f5d0fe" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

@@ -13,14 +13,17 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const FAVICON_DATA_URI =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='32' y2='32' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%238b5cf6'/%3E%3Cstop offset='100%25' stop-color='%23d946ef'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%2309090b'/%3E%3Cpath d='M7 23V10L16 18L25 10V23' fill='none' stroke='url(%23g)' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+
 export const metadata: Metadata = {
   title: "MonExp — Daily Safe-to-Spend",
   description:
     "Dark-mode-first personal finance dashboard with daily safe-to-spend, rollover tracking, and INR precision.",
   applicationName: "MonExp",
-  manifest: "/manifest.webmanifest",
+  manifest: "/manifest.json",
   icons: {
-    icon: "/icon.svg",
+    icon: FAVICON_DATA_URI,
     apple: "/icon.svg",
   },
   appleWebApp: {
@@ -31,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#6d28d9",
+  themeColor: "#a855f7",
   width: "device-width",
   initialScale: 1,
 };

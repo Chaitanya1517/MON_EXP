@@ -173,12 +173,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Content with Framer Motion page transition */}
       <main className="flex-1 min-w-0 pb-28 md:pb-12">
+        {/* Mobile Header with 64x64px / crisp brand logo */}
+        <div className="md:hidden flex items-center justify-between px-4 pt-4 pb-1">
+          <Link href="/" className="flex items-center gap-3">
+            <MonExpGrapeLogo className="h-12 w-12" />
+            <div>
+              <span className="font-semibold tracking-tight text-zinc-100 block text-base">
+                MonExp
+              </span>
+              <span className="text-[11px] text-zinc-500">
+                Daily Safe-to-Spend
+              </span>
+            </div>
+          </Link>
+        </div>
         <motion.div
           key={pathname}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.22, ease: "easeOut" }}
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8"
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 md:py-8"
         >
           {children}
         </motion.div>

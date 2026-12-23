@@ -4,41 +4,72 @@ import React from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
-/** Minimalist geometric "M" wallet logo with a Grape (violet -> fuchsia) gradient fill */
+/** Minimalist geometric "M" with a rising financial graph line & wallet fold, Grape-to-Fuchsia gradient */
 export function MonExpGrapeLogo({ className }: { className?: string }) {
   return (
     <svg
-      viewBox="0 0 40 40"
+      viewBox="0 0 48 48"
       fill="none"
-      className={cn("h-8 w-8", className)}
+      className={cn(
+        "h-8 w-8 drop-shadow-[0_4px_12px_rgba(168,85,247,0.4)]",
+        className
+      )}
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="grapeLogoGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+        <linearGradient
+          id="grapeGradient"
+          x1="4"
+          y1="4"
+          x2="44"
+          y2="44"
+          gradientUnits="userSpaceOnUse"
+        >
           <stop offset="0%" stopColor="#8b5cf6" />
-          <stop offset="55%" stopColor="#a855f7" />
+          <stop offset="50%" stopColor="#a855f7" />
           <stop offset="100%" stopColor="#d946ef" />
         </linearGradient>
       </defs>
+      {/* Sleek wallet fold frame */}
       <rect
-        x="2"
-        y="2"
-        width="36"
-        height="36"
-        rx="11"
-        fill="url(#grapeLogoGrad)"
-        fillOpacity="0.18"
-        stroke="url(#grapeLogoGrad)"
-        strokeWidth="1.5"
+        x="3"
+        y="5"
+        width="42"
+        height="38"
+        rx="12"
+        fill="url(#grapeGradient)"
+        fillOpacity="0.14"
+        stroke="url(#grapeGradient)"
+        strokeWidth="1.75"
       />
+      {/* Wallet flap notch */}
       <path
-        d="M10.5 27V14.5C10.5 13.4 11.7 12.8 12.6 13.5L20 19.6L27.4 13.5C28.3 12.8 29.5 13.4 29.5 14.5V27"
-        stroke="url(#grapeLogoGrad)"
-        strokeWidth="2.6"
+        d="M32 18H45V26H32C29.8 26 28 24.2 28 22C28 19.8 29.8 18 32 18Z"
+        fill="url(#grapeGradient)"
+        fillOpacity="0.22"
+      />
+      {/* Geometric "M" incorporating a rising financial graph line */}
+      <path
+        d="M11.5 33V16.5L20 25L27.5 17.5L36.5 14"
+        stroke="url(#grapeGradient)"
+        strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="20" cy="25.5" r="2" fill="#e879f9" />
+      <path
+        d="M36.5 14V33"
+        stroke="url(#grapeGradient)"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      {/* Rising graph arrow tip */}
+      <path
+        d="M32.5 13.5L36.5 14L35.5 18"
+        stroke="#f5d0fe"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
