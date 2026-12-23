@@ -6,7 +6,6 @@ import {
   Sparkles,
   Send,
   X,
-  Plus,
   AlertTriangle,
   TrendingUp,
   BellRing,
@@ -21,6 +20,7 @@ import { formatINR } from "@/lib/format";
 import { useClientDate } from "@/lib/use-client-date";
 import { Input } from "@/components/ui/input";
 import { LottieMascot } from "@/components/lottie-mascot";
+import { RobotGirlAvatar } from "@/components/cartoon-illustrations";
 import { cn } from "@/lib/utils";
 
 interface ChatMessage {
@@ -97,30 +97,66 @@ function formatSpeechText(raw: string): string {
     .trim();
 }
 
-function pickPreferredVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
-  if (voices.length === 0) return null;
+type VoicePresetId = "voice1" | "voice2" | "voice3";
 
-  // Prefer Indian English ('en-IN') or Telugu ('te-IN')
-  const indianVoice = voices.find((v) => {
-    const lang = v.lang.toLowerCase();
-    return lang === "en-in" || lang === "te-in" || lang.startsWith("en-in") || lang.startsWith("te-in");
-  });
-  if (indianVoice) return indianVoice;
+function getEnglishVoices(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice[] {
+  const en = voices.filter((v) => v.lang.toLowerCase().startsWith("en"));
+  return en.length > 0 ? en : voices;
+}
 
-  // Fallback to a default female voice
-  const femaleVoice = voices.find((v) =>
+function resolveVoicePreset(
+  voices: SpeechSynthesisVoice[],
+  preset: VoicePresetId
+): { voice: SpeechSynthesisVoice | null; pitch: number; rate: number } {
+  const enVoices = getEnglishVoices(voices);
+  if (enVoices.length === 0) {
+    return {
+      voice: null,
+      pitch: preset === "voice1" ? 1.35 : preset === "voice2" ? 1.0 : 0.72,
+      rate: preset === "voice1" ? 1.05 : preset === "voice2" ? 1.0 : 0.94,
+    };
+  }
+
+  const femaleMatch = enVoices.find((v) =>
     /female|samantha|victoria|karen|zira|aria|jenny|neerja|heera|hazel|susan/i.test(
       v.name
     )
   );
-  return femaleVoice ?? voices[0] ?? null;
+  const maleMatch = enVoices.find((v) =>
+    /male|david|mark|rishi|prabhat|daniel|alex|george|ryan|guy/i.test(v.name)
+  );
+
+  if (preset === "voice1") {
+    return {
+      voice: femaleMatch ?? enVoices[0] ?? null,
+      pitch: 1.35,
+      rate: 1.05,
+    };
+  }
+
+  if (preset === "voice2") {
+    return {
+      voice: maleMatch ?? enVoices[1] ?? enVoices[0] ?? null,
+      pitch: 1.0,
+      rate: 1.0,
+    };
+  }
+
+  // voice3: Deep
+  return {
+    voice: maleMatch ?? enVoices[2] ?? enVoices[enVoices.length - 1] ?? null,
+    pitch: 0.72,
+    rate: 0.94,
+  };
 }
 
 const TTS_STORAGE_KEY = "monexp-tts-enabled";
+const TTS_VOICE_STORAGE_KEY = "monexp-tts-voice";
 
 export function AiChatWidget() {
   const clientDate = useClientDate();
   const isConfigured = useFinanceStore((s) => s.isConfigured);
+  const userName = useFinanceStore((s) => s.userName);
   const aiChatOpen = useFinanceStore((s) => s.aiChatOpen);
   const setAiChatOpen = useFinanceStore((s) => s.setAiChatOpen);
   const salaryConfig = useFinanceStore((s) => s.salaryConfig);
@@ -136,6 +172,14 @@ export function AiChatWidget() {
     if (typeof window === "undefined") return true;
     const saved = window.localStorage.getItem(TTS_STORAGE_KEY);
     return saved === null ? true : saved === "true";
+  });
+  const [selectedVoiceId, setSelectedVoiceId] = useState<VoicePresetId>(() => {
+    if (typeof window === "undefined") return "voice1";
+    const saved = window.localStorage.getItem(TTS_VOICE_STORAGE_KEY);
+    if (saved === "voice1" || saved === "voice2" || saved === "voice3") {
+      return saved;
+    }
+    return "voice1";
   });
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -177,12 +221,12 @@ export function AiChatWidget() {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(clean);
     const voices = window.speechSynthesis.getVoices();
-    const selected = pickPreferredVoice(voices);
-    if (selected) {
-      utterance.voice = selected;
+    const resolved = resolveVoicePreset(voices, selectedVoiceId);
+    if (resolved.voice) {
+      utterance.voice = resolved.voice;
     }
-    utterance.pitch = 1.4;
-    utterance.rate = 1.05;
+    utterance.pitch = resolved.pitch;
+    utterance.rate = resolved.rate;
     utterance.volume = 1;
 
     utterance.onstart = () => setIsSpeaking(true);
@@ -365,6 +409,8 @@ export function AiChatWidget() {
             content: m.content,
           })),
           financeContext: {
+            userName,
+            clientNowISO: new Date().toISOString(),
             salary: summary.totalIncome,
             fixedBillsTotal: summary.totalFixedBills,
             fixedBills,
@@ -444,7 +490,7 @@ export function AiChatWidget() {
         )}
       </AnimatePresence>
 
-      {/* Floating Chat Trigger Toggle */}
+      {/* Floating Chat Trigger Toggle (56x56px with 32x32px Robot Girl Avatar) */}
       <button
         ref={triggerRef}
         type="button"
@@ -457,22 +503,19 @@ export function AiChatWidget() {
         aria-expanded={aiChatOpen}
         className={cn(
           "fixed z-40 right-5 bottom-40 md:bottom-24 md:right-8",
-          "h-12 w-12 rounded-full flex items-center justify-center",
-          "bg-zinc-900/85 backdrop-blur-xl border border-indigo-400/35 text-indigo-300",
-          "shadow-[0_0_24px_rgba(99,102,241,0.35)] hover:scale-105 active:scale-95 transition-all cursor-pointer"
+          "h-14 w-14 rounded-full flex items-center justify-center",
+          "bg-zinc-900/90 backdrop-blur-xl border border-fuchsia-400/40",
+          "shadow-[0_0_26px_rgba(168,85,247,0.45)] hover:scale-105 active:scale-95 transition-all cursor-pointer"
         )}
       >
-        <motion.div
-          animate={{ rotate: aiChatOpen ? 45 : 0 }}
-          transition={{ type: "spring", stiffness: 360, damping: 24 }}
-          className="flex items-center justify-center"
-        >
-          {aiChatOpen ? (
-            <Plus className="h-5 w-5" />
-          ) : (
-            <Sparkles className="h-5 w-5" />
-          )}
-        </motion.div>
+        {/* Subtle active AI pulse ring behind avatar */}
+        <motion.span
+          aria-hidden="true"
+          animate={{ scale: [1, 1.24, 1], opacity: [0.45, 0, 0.45] }}
+          transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+          className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-r from-violet-500/40 to-fuchsia-500/40"
+        />
+        <RobotGirlAvatar isOpen={aiChatOpen} className="relative z-10 h-8 w-8" />
       </button>
 
       {/* Glassmorphic Chat Panel */}
@@ -491,7 +534,7 @@ export function AiChatWidget() {
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-white/5">
               <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-300">
+                <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 border border-fuchsia-400/30 flex items-center justify-center text-fuchsia-300">
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <div>
@@ -499,15 +542,38 @@ export function AiChatWidget() {
                     AI Financial Advisor
                   </h2>
                   <p className="text-[11px] text-zinc-400 tabular-nums">
+                    Hi {userName.trim() || "friend"} •{" "}
                     {isConfigured
-                      ? `Safe today: ${formatINR(
+                      ? `Safe: ${formatINR(
                           Math.round(summary.safeToSpendToday)
                         )}`
                       : "Setup required"}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
+                <select
+                  aria-label="Voice"
+                  value={selectedVoiceId}
+                  onChange={(e) => {
+                    const next = e.target.value as VoicePresetId;
+                    setSelectedVoiceId(next);
+                    if (typeof window !== "undefined") {
+                      window.localStorage.setItem(TTS_VOICE_STORAGE_KEY, next);
+                    }
+                  }}
+                  className="h-8 rounded-lg bg-zinc-900/80 border border-white/10 px-2 text-[11px] text-zinc-200 outline-none cursor-pointer max-w-[118px]"
+                >
+                  <option value="voice1" className="bg-zinc-950">
+                    Voice 1 (Female)
+                  </option>
+                  <option value="voice2" className="bg-zinc-950">
+                    Voice 2 (Male)
+                  </option>
+                  <option value="voice3" className="bg-zinc-950">
+                    Voice 3 (Deep)
+                  </option>
+                </select>
                 {isSpeaking && (
                   <button
                     type="button"
@@ -599,7 +665,7 @@ export function AiChatWidget() {
                 if (msg.role === "user") {
                   return (
                     <div key={msg.id} className="flex justify-end">
-                      <div className="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm bg-indigo-600 text-white tabular-nums">
+                      <div className="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white tabular-nums">
                         {msg.content}
                       </div>
                     </div>
@@ -722,7 +788,7 @@ export function AiChatWidget() {
                 type="submit"
                 disabled={isStreaming || !input.trim()}
                 aria-label="Send message"
-                className="min-h-[44px] min-w-[44px] rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="min-h-[44px] min-w-[44px] rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 hover:from-violet-400 hover:to-fuchsia-400 disabled:opacity-40 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <Send className="h-4 w-4" />
               </button>

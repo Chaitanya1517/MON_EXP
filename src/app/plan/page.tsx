@@ -3,60 +3,17 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Utensils,
-  ShoppingBasket,
-  Car,
-  ShoppingBag,
-  HeartPulse,
-  Film,
-  Sparkles,
   ArrowRight,
   Plus,
   Trash2,
 } from "lucide-react";
 import { useFinanceStore } from "@/store/useFinanceStore";
 import { calculateDailySummary, PaymentMode, toDateKey } from "@/lib/finance";
+import { getCategoryMeta } from "@/lib/categories";
 import { formatINR } from "@/lib/format";
 import { useClientDate } from "@/lib/use-client-date";
-import { LottieMascot } from "@/components/lottie-mascot";
+import { FloatingRocketIllustration } from "@/components/cartoon-illustrations";
 import { cn } from "@/lib/utils";
-
-const CATEGORY_STYLES: Record<
-  string,
-  {
-    icon: React.ComponentType<{ className?: string }>;
-    circleClass: string;
-  }
-> = {
-  "Food & Dining": {
-    icon: Utensils,
-    circleClass: "bg-amber-500/15 text-amber-300 border-amber-500/25",
-  },
-  Groceries: {
-    icon: ShoppingBasket,
-    circleClass: "bg-emerald-500/15 text-emerald-300 border-emerald-500/25",
-  },
-  Transport: {
-    icon: Car,
-    circleClass: "bg-sky-500/15 text-sky-300 border-sky-500/25",
-  },
-  Shopping: {
-    icon: ShoppingBag,
-    circleClass: "bg-pink-500/15 text-pink-300 border-pink-500/25",
-  },
-  Health: {
-    icon: HeartPulse,
-    circleClass: "bg-rose-500/15 text-rose-300 border-rose-500/25",
-  },
-  Entertainment: {
-    icon: Film,
-    circleClass: "bg-violet-500/15 text-violet-300 border-violet-500/25",
-  },
-  General: {
-    icon: Sparkles,
-    circleClass: "bg-indigo-500/15 text-indigo-300 border-indigo-500/25",
-  },
-};
 
 const MODE_PILL_STYLES: Record<PaymentMode, string> = {
   UPI: "bg-indigo-500/15 text-indigo-300 border-indigo-500/25",
@@ -72,7 +29,7 @@ function FloatingCoinEmptyState() {
       transition={{ duration: 0.35 }}
       className="flex flex-col items-center justify-center rounded-3xl bg-zinc-900/50 border border-white/5 py-14 px-6 text-center"
     >
-      <LottieMascot variant="coin" className="h-24 w-24 mb-3" />
+      <FloatingRocketIllustration className="h-24 w-24 mb-3" />
       <h2 className="text-lg font-semibold text-zinc-100">
         Enjoy your free day
       </h2>
@@ -96,6 +53,7 @@ export default function DailyPlannerPage() {
   const salaryConfig = useFinanceStore((s) => s.salaryConfig);
   const fixedBills = useFinanceStore((s) => s.fixedBills);
   const expenses = useFinanceStore((s) => s.expenses);
+  const customCategories = useFinanceStore((s) => s.customCategories);
   const moveExpenseToDate = useFinanceStore((s) => s.moveExpenseToDate);
   const deleteExpense = useFinanceStore((s) => s.deleteExpense);
   const setQuickAddOpen = useFinanceStore((s) => s.setQuickAddOpen);
@@ -199,8 +157,8 @@ export default function DailyPlannerPage() {
                   "snap-center shrink-0 flex flex-col items-center justify-center w-16 h-20 rounded-2xl border transition-all cursor-pointer relative",
                   day.isToday
                     ? isSelected
-                      ? "bg-indigo-600 border-indigo-400/60 text-white shadow-[0_0_24px_rgba(99,102,241,0.4)]"
-                      : "bg-indigo-500/15 border-indigo-400/40 text-indigo-200"
+                      ? "bg-gradient-to-br from-violet-600 to-fuchsia-600 border-fuchsia-400/60 text-white shadow-[0_0_24px_rgba(168,85,247,0.4)]"
+                      : "bg-violet-500/15 border-violet-400/40 text-fuchsia-200"
                     : isSelected
                     ? "bg-zinc-800/90 border-white/20 text-zinc-50"
                     : "bg-zinc-900/50 border-white/5 text-zinc-400 hover:border-white/15 hover:text-zinc-200"
@@ -231,9 +189,7 @@ export default function DailyPlannerPage() {
         <motion.div layout className="space-y-3">
           <AnimatePresence mode="popLayout">
             {dayExpenses.map((item) => {
-              const cat =
-                CATEGORY_STYLES[item.category] ?? CATEGORY_STYLES.General;
-              const Icon = cat.icon;
+              const meta = getCategoryMeta(item.category, customCategories);
 
               return (
                 <motion.div
@@ -284,12 +240,13 @@ export default function DailyPlannerPage() {
                     {/* Left + Middle */}
                     <div className="flex items-center gap-4 min-w-0">
                       <div
-                        className={cn(
-                          "h-11 w-11 rounded-full border flex items-center justify-center shrink-0",
-                          cat.circleClass
-                        )}
+                        style={{
+                          backgroundColor: `${meta.color}22`,
+                          borderColor: `${meta.color}55`,
+                        }}
+                        className="h-11 w-11 rounded-full border flex items-center justify-center shrink-0 text-lg"
                       >
-                        <Icon className="h-5 w-5" />
+                        {meta.emoji}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">

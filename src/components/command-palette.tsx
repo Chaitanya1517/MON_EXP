@@ -10,6 +10,7 @@ import {
   ReceiptText,
   RotateCcw,
   Wallet,
+  Target,
   ArrowLeftRight,
   Sparkles,
   Moon,
@@ -125,6 +126,13 @@ export function CommandPalette() {
               <Wallet />
               <span>Go to Salary Setup</span>
               <CommandShortcut>/salary</CommandShortcut>
+            </CommandItem>
+            <CommandItem
+              onSelect={() => runAction(() => router.push("/goals"))}
+            >
+              <Target className="text-fuchsia-400" />
+              <span>Go to Goals</span>
+              <CommandShortcut>/goals</CommandShortcut>
             </CommandItem>
             <CommandItem
               onSelect={() => runAction(() => router.push("/review"))}

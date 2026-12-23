@@ -30,6 +30,30 @@ export interface DailyUsageItem {
   paymentMode: PaymentMode;
 }
 
+export interface GoalItem {
+  id: string;
+  name: string;
+  targetAmount: number;
+  currentAmount: number;
+  deadline: string; // YYYY-MM-DD
+  emoji: string;
+}
+
+export interface SubscriptionItem {
+  id: string;
+  name: string;
+  amount: number;
+  brandColor: string;
+  lastUsedDate: string; // YYYY-MM-DD
+}
+
+export interface CustomCategory {
+  id: string;
+  name: string;
+  emoji: string;
+  color: string;
+}
+
 export interface ExpenseItem {
   id: string;
   date: string; // YYYY-MM-DD

@@ -62,6 +62,7 @@ export function NightlyReviewForm({
   const fixedBills = useFinanceStore((s) => s.fixedBills);
   const expenses = useFinanceStore((s) => s.expenses);
   const addMultipleExpenses = useFinanceStore((s) => s.addMultipleExpenses);
+  const setOverspendPrompt = useFinanceStore((s) => s.setOverspendPrompt);
 
   const [rows, setRows] = useState<DraftRow[]>([
     {
@@ -190,6 +191,13 @@ export function NightlyReviewForm({
       newlyLoggedTotal,
       tips,
     });
+
+    if (delta < 0) {
+      setOverspendPrompt({
+        overBy: Math.abs(delta),
+        recommendedTomorrow: Math.max(0, tomorrowLimit),
+      });
+    }
   };
 
   return (
@@ -279,7 +287,7 @@ export function NightlyReviewForm({
 
           <Button
             type="submit"
-            className="min-h-[44px] px-6 bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white font-medium cursor-pointer"
+            className="min-h-[44px] px-6 bg-gradient-to-r from-violet-500 via-purple-500 to-fuchsia-500 hover:from-violet-400 hover:to-fuchsia-400 text-white font-medium cursor-pointer"
           >
             Save Today&apos;s Spend
           </Button>

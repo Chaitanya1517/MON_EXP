@@ -9,26 +9,31 @@ import {
   CalendarRange,
   ReceiptText,
   Wallet,
+  Target,
   BarChart3,
   ArrowLeftRight,
   PanelLeftClose,
   PanelLeftOpen,
   IndianRupee,
   Search,
+  User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFinanceStore } from "@/store/useFinanceStore";
+import { MonExpGrapeLogo } from "@/components/cartoon-illustrations";
 import { QuickAddFabAndSheet } from "@/components/quick-add-sheet";
 import { CommandPalette } from "@/components/command-palette";
 import { AiChatWidget } from "@/components/ai-chat-widget";
 import { DueNotifications } from "@/components/due-notifications";
 import { NightlyReviewSheet } from "@/components/nightly-review";
+import { OverspendSuggestionModal } from "@/components/overspend-suggestion-modal";
 
 const NAV_ITEMS = [
   { href: "/", label: "Dashboard", shortLabel: "Home", icon: LayoutDashboard },
   { href: "/plan", label: "Daily Planner", shortLabel: "Plan", icon: CalendarRange },
   { href: "/bills", label: "Fixed Bills", shortLabel: "Bills", icon: ReceiptText },
   { href: "/salary", label: "Salary Setup", shortLabel: "Salary", icon: Wallet },
+  { href: "/goals", label: "Goals", shortLabel: "Goals", icon: Target },
   { href: "/reports", label: "Reports", shortLabel: "Reports", icon: BarChart3 },
   { href: "/transactions", label: "Transactions", shortLabel: "Ledger", icon: ArrowLeftRight },
 ];
@@ -37,6 +42,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const collapsed = useFinanceStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useFinanceStore((s) => s.toggleSidebar);
+  const userName = useFinanceStore((s) => s.userName);
+  const setUserName = useFinanceStore((s) => s.setUserName);
 
   return (
     <div className="min-h-screen flex bg-zinc-950 text-zinc-50">
@@ -55,9 +62,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           {!collapsed && (
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="h-8 w-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                <IndianRupee className="h-4 w-4" />
-              </div>
+              <MonExpGrapeLogo />
               <div className="leading-tight">
                 <span className="font-semibold tracking-tight text-zinc-100 block text-sm">
                   MonExp
@@ -95,14 +100,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
                   collapsed && "justify-center px-0",
                   active
-                    ? "bg-indigo-500/10 text-zinc-50 border border-indigo-500/30 shadow-[0_0_20px_rgba(99,102,241,0.2)]"
+                    ? "bg-gradient-to-r from-violet-500/15 to-fuchsia-500/15 text-zinc-50 border border-violet-500/35 shadow-[0_0_20px_rgba(168,85,247,0.22)]"
                     : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/40 border border-transparent"
                 )}
               >
                 <Icon
                   className={cn(
                     "h-4 w-4 shrink-0 transition-colors",
-                    active ? "text-indigo-400" : "text-zinc-400"
+                    active ? "text-fuchsia-400" : "text-zinc-400"
                   )}
                 />
                 {!collapsed && <span>{item.label}</span>}
@@ -113,6 +118,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {!collapsed && (
           <div className="p-4 border-t border-white/5 space-y-2.5">
+            {/* Personal Info / Profile */}
+            <div className="rounded-xl bg-zinc-900/50 border border-white/5 p-3 space-y-1.5">
+              <label
+                htmlFor="sidebar-user-name"
+                className="text-[10px] uppercase tracking-wider text-zinc-500 font-medium flex items-center gap-1.5"
+              >
+                <User className="h-3 w-3 text-fuchsia-400" />
+                <span>Personal Info</span>
+              </label>
+              <input
+                id="sidebar-user-name"
+                type="text"
+                placeholder="Your Name"
+                value={userName}
+                onChange={(e) => setUserName(e.target.value)}
+                className="w-full rounded-lg bg-zinc-950/70 border border-white/10 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-fuchsia-500/50"
+              />
+            </div>
+
             <button
               type="button"
               onClick={() => {
@@ -131,7 +155,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </kbd>
             </button>
             <div className="rounded-xl bg-zinc-900/50 border border-white/5 p-3 flex items-center gap-3">
-              <div className="h-8 w-8 rounded-full bg-gradient-to-br from-indigo-500/20 to-emerald-500/20 border border-emerald-400/25 flex items-center justify-center text-emerald-300 shadow-[0_0_14px_rgba(16,185,129,0.2)] shrink-0">
+              <div className="h-8 w-8 rounded-full bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 border border-fuchsia-400/25 flex items-center justify-center text-fuchsia-300 shadow-[0_0_14px_rgba(217,70,239,0.2)] shrink-0">
                 <IndianRupee className="h-4 w-4" />
               </div>
               <div className="min-w-0">
@@ -165,7 +189,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-3 inset-x-3 z-40 rounded-2xl border border-white/10 bg-zinc-900/75 backdrop-blur-xl shadow-2xl px-1.5 py-1.5"
       >
-        <div className="grid grid-cols-6 gap-0.5">
+        <div className="flex items-center justify-around gap-0.5 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
@@ -176,14 +200,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "flex flex-col items-center justify-center gap-1 rounded-xl min-h-[44px] min-w-[44px] py-1.5 text-[10px] font-medium transition-all",
                   active
-                    ? "bg-indigo-500/15 text-indigo-400"
+                    ? "bg-violet-500/20 text-fuchsia-400"
                     : "text-zinc-400 hover:text-zinc-200"
                 )}
               >
                 <Icon
                   className={cn(
                     "h-4 w-4 transition-transform duration-200",
-                    active && "scale-110 text-indigo-400"
+                    active && "scale-110 text-fuchsia-400"
                   )}
                 />
                 <span>{item.shortLabel}</span>
@@ -197,6 +221,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <AiChatWidget />
       <DueNotifications />
       <NightlyReviewSheet />
+      <OverspendSuggestionModal />
       <QuickAddFabAndSheet />
     </div>
   );

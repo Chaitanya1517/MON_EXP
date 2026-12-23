@@ -67,7 +67,13 @@ interface UnifiedPlanRow {
   onToggle: () => void;
 }
 
-function PlanItemRow({ row }: { row: UnifiedPlanRow }) {
+function PlanItemRow({
+  row,
+  zenMode,
+}: {
+  row: UnifiedPlanRow;
+  zenMode: boolean;
+}) {
   const isOver = row.overBy > 0;
 
   return (
@@ -134,7 +140,10 @@ function PlanItemRow({ row }: { row: UnifiedPlanRow }) {
       <motion.span
         animate={{ opacity: row.checked ? 0.5 : 1 }}
         transition={{ duration: 0.25 }}
-        className="text-sm font-semibold text-zinc-200 tabular-nums shrink-0"
+        className={cn(
+          "text-sm font-semibold text-zinc-200 tabular-nums shrink-0 transition-all",
+          zenMode && "blur-sm select-none"
+        )}
       >
         {formatINR(row.amount)}
       </motion.span>
@@ -144,6 +153,7 @@ function PlanItemRow({ row }: { row: UnifiedPlanRow }) {
 
 export function TodaysPlanCard() {
   const todayKey = useClientTodayKey();
+  const zenMode = useFinanceStore((s) => s.zenMode);
   const salaryConfig = useFinanceStore((s) => s.salaryConfig);
   const fixedBills = useFinanceStore((s) => s.fixedBills);
   const dailyUsages = useFinanceStore((s) => s.dailyUsages);
@@ -234,7 +244,7 @@ export function TodaysPlanCard() {
         ) : (
           <ul className="space-y-2.5 max-h-[210px] overflow-y-auto pr-1">
             {allRows.map((row) => (
-              <PlanItemRow key={row.key} row={row} />
+              <PlanItemRow key={row.key} row={row} zenMode={zenMode} />
             ))}
           </ul>
         )}

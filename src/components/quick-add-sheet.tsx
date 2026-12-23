@@ -21,7 +21,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useFinanceStore } from "@/store/useFinanceStore";
-import { calculateDailySummary, PaymentMode } from "@/lib/finance";
+import { calculateDailySummary, PaymentMode, toDateKey } from "@/lib/finance";
+import { getAllCategoryNames, getCategoryMeta } from "@/lib/categories";
 import { formatINR } from "@/lib/format";
 import { useClientTodayKey } from "@/lib/use-client-date";
 import { cn } from "@/lib/utils";
@@ -34,16 +35,6 @@ const PAYMENT_MODES: {
   { id: "UPI", label: "UPI", icon: Smartphone },
   { id: "Cash", label: "Cash", icon: Banknote },
   { id: "Card", label: "Card", icon: CreditCard },
-];
-
-const CATEGORIES = [
-  "Food & Dining",
-  "Groceries",
-  "Transport",
-  "Shopping",
-  "Health",
-  "Entertainment",
-  "General",
 ];
 
 const KEYWORD_RULES: {
@@ -100,6 +91,9 @@ export function QuickAddFabAndSheet() {
   const salaryConfig = useFinanceStore((s) => s.salaryConfig);
   const fixedBills = useFinanceStore((s) => s.fixedBills);
   const expenses = useFinanceStore((s) => s.expenses);
+  const customCategories = useFinanceStore((s) => s.customCategories);
+  const setOverspendPrompt = useFinanceStore((s) => s.setOverspendPrompt);
+  const allCategories = getAllCategoryNames(customCategories);
 
   const todayKey = useClientTodayKey();
   const [name, setName] = useState("");
@@ -148,14 +142,45 @@ export function QuickAddFabAndSheet() {
   };
 
   const commitExpense = (numericAmount: number) => {
+    const usedDate = effectiveDate || toDateKey(new Date());
     addExpense({
       name: name.trim(),
       amount: numericAmount,
       category,
       paymentMode,
-      date: effectiveDate || undefined,
+      date: usedDate,
       isPaid: !isPlannedOnly,
     });
+
+    if (!isPlannedOnly && isConfigured) {
+      const nextExpenses = [
+        {
+          id: "temp",
+          name: name.trim(),
+          amount: numericAmount,
+          category,
+          paymentMode,
+          date: usedDate,
+          isPaid: true,
+        },
+        ...expenses,
+      ];
+      const nextSummary = calculateDailySummary({
+        salaryConfig,
+        fixedBills,
+        expenses: nextExpenses,
+        referenceDate: new Date(),
+      });
+      if (nextSummary.safeToSpendToday < 0) {
+        setOverspendPrompt({
+          overBy: Math.abs(nextSummary.safeToSpendToday),
+          recommendedTomorrow: Math.max(
+            0,
+            nextSummary.projectedTomorrowSafeToSpend
+          ),
+        });
+      }
+    }
 
     setName("");
     setAmount("");
@@ -202,15 +227,15 @@ export function QuickAddFabAndSheet() {
         className={cn(
           "fixed z-40 right-5 bottom-24 md:bottom-8 md:right-8",
           "min-h-[44px] flex items-center gap-2 rounded-full px-5 py-3.5 text-sm font-medium text-white",
-          "bg-gradient-to-r from-indigo-500 via-indigo-600 to-violet-600",
-          "shadow-[0_0_28px_rgba(99,102,241,0.45)] hover:shadow-[0_0_36px_rgba(99,102,241,0.65)]",
-          "border border-indigo-400/30 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98]",
+          "bg-gradient-to-r from-violet-500 via-purple-500 to-fuchsia-500",
+          "shadow-[0_0_28px_rgba(168,85,247,0.5)] hover:shadow-[0_0_36px_rgba(217,70,239,0.7)]",
+          "border border-fuchsia-400/35 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98]",
           "cursor-pointer"
         )}
       >
         <span
           aria-hidden="true"
-          className="absolute inset-0 rounded-full bg-indigo-500/30 animate-ping opacity-20 pointer-events-none"
+          className="absolute inset-0 rounded-full bg-fuchsia-500/30 animate-ping opacity-20 pointer-events-none"
         />
         <Plus className="h-4 w-4 relative z-10" />
         <span className="relative z-10">Quick Add</span>
@@ -338,21 +363,25 @@ export function QuickAddFabAndSheet() {
                 Category
               </Label>
               <div className="flex flex-wrap gap-2">
-                {CATEGORIES.map((cat) => (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setCategory(cat)}
-                    className={cn(
-                      "min-h-[36px] rounded-full px-3 py-1.5 text-xs font-medium border transition-colors cursor-pointer",
-                      category === cat
-                        ? "bg-zinc-100 text-zinc-950 border-zinc-100"
-                        : "bg-zinc-900/60 text-zinc-400 border-white/5 hover:border-white/15 hover:text-zinc-200"
-                    )}
-                  >
-                    {cat}
-                  </button>
-                ))}
+                {allCategories.map((cat) => {
+                  const meta = getCategoryMeta(cat, customCategories);
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategory(cat)}
+                      className={cn(
+                        "min-h-[36px] inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors cursor-pointer",
+                        category === cat
+                          ? "bg-zinc-100 text-zinc-950 border-zinc-100"
+                          : "bg-zinc-900/60 text-zinc-400 border-white/5 hover:border-white/15 hover:text-zinc-200"
+                      )}
+                    >
+                      <span>{meta.emoji}</span>
+                      <span>{cat}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -386,7 +415,7 @@ export function QuickAddFabAndSheet() {
 
             <Button
               type="submit"
-              className="w-full min-h-[44px] h-11 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white font-medium shadow-[0_0_20px_rgba(99,102,241,0.35)] cursor-pointer"
+              className="w-full min-h-[44px] h-11 rounded-xl bg-gradient-to-r from-violet-500 via-purple-500 to-fuchsia-500 hover:from-violet-400 hover:to-fuchsia-400 text-white font-medium shadow-[0_0_20px_rgba(168,85,247,0.4)] cursor-pointer"
             >
               {isPlannedOnly ? "Add to Plan" : "Record Expense"}
             </Button>

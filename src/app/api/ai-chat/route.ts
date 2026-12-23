@@ -9,6 +9,8 @@ interface BillSnapshot {
 }
 
 interface FinanceContextPayload {
+  userName?: string;
+  clientNowISO?: string;
   salary: number;
   fixedBillsTotal: number;
   fixedBills: BillSnapshot[];
@@ -49,9 +51,106 @@ function buildStructuredAnswer(
   question: string,
   ctx: FinanceContextPayload
 ): StructuredAnswer {
-  const q = question.toLowerCase();
+  const q = question.toLowerCase().trim();
+  const displayName = ctx.userName?.trim() || "friend";
+  const now = ctx.clientNowISO ? new Date(ctx.clientNowISO) : new Date();
   const isOverToday = ctx.safeToSpendToday < 0;
   const hasDueSoon = (ctx.upcomingBills12h?.length ?? 0) > 0;
+
+  // --- INTENT ROUTER (Checked BEFORE financial summary) ---
+
+  // 1. Time / Clock intent
+  if (q.includes("time") || q.includes("clock")) {
+    const timeStr = new Intl.DateTimeFormat("en-IN", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    }).format(now);
+    return {
+      direct: `It is currently ${timeStr}.`,
+      bullets: [],
+      tipTone: "emerald",
+      tip: `Tip: Need a quick budget check or date update, ${displayName}?`,
+      chips: ["What is today's date?", "How's the weather?", "Am I on track?"],
+    };
+  }
+
+  // 2. Weather intent
+  if (q.includes("weather")) {
+    return {
+      direct: `It looks like a clear day, ${displayName}! Perfect for a walk.`,
+      bullets: [],
+      tipTone: "emerald",
+      tip: `Tip: A walk is ₹0 — great for keeping your No-Spend streak alive!`,
+      chips: ["What time is it?", "Tell me a joke", "How much did I spend today?"],
+    };
+  }
+
+  // 3. Date / Day / Today intent (avoid hijacking "spend today" / "spent today")
+  const isFinancialToday =
+    q.includes("spend") || q.includes("spent") || q.includes("safe");
+  if (
+    !isFinancialToday &&
+    (q.includes("date") || q.includes("day") || q.includes("today"))
+  ) {
+    const fullDate = new Intl.DateTimeFormat("en-IN", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(now);
+    return {
+      direct: `Today is ${fullDate}.`,
+      bullets: [],
+      tipTone: "emerald",
+      tip: `Tip: Ask me about your Safe-to-Spend or upcoming bills anytime!`,
+      chips: ["What time is it?", "How much did I spend today?", "Upcoming bills?"],
+    };
+  }
+
+  // 4. Greeting intent (hi / hello / hey)
+  if (/\b(hi|hello|hey|namaste)\b/i.test(q) && !isFinancialToday) {
+    return {
+      direct: `Hi ${displayName}! How can I help you today?`,
+      bullets: [],
+      tipTone: "emerald",
+      tip: `Tip: Ask me the time, weather, a joke, or check your Safe-to-Spend!`,
+      chips: ["Am I on track?", "What time is it?", "Tell me a joke"],
+    };
+  }
+
+  // 5. How are you?
+  if (
+    q.includes("how are you") ||
+    q.includes("how r u") ||
+    q.includes("how's it going") ||
+    q.includes("hows it going")
+  ) {
+    return {
+      direct: `Doing great, ${displayName}! Always ready to help.`,
+      bullets: [],
+      tipTone: "emerald",
+      tip: `Tip: Ask me anything — from today's date to your monthly spend!`,
+      chips: ["Tell me a joke", "What is today's date?", "Am I on track?"],
+    };
+  }
+
+  // 6. Joke intent
+  if (q.includes("joke") || q.includes("funny") || q.includes("laugh")) {
+    const jokes = [
+      `Why did the wallet go to therapy, ${displayName}? Because it had too many unresolved attachments to UPI!`,
+      `Hey ${displayName}, my bank account is like an onion — opening it makes me cry, unless MonExp's rollover is positive!`,
+      `Why don't budgets ever get lost, ${displayName}? Because they always follow the daily pace!`,
+    ];
+    const picked = jokes[now.getMinutes() % jokes.length];
+    return {
+      direct: picked,
+      bullets: [],
+      tipTone: "emerald",
+      tip: `Tip: Laughing is free — ₹0 impact on your budget!`,
+      chips: ["What time is it?", "How's the weather?", "Am I on track?"],
+    };
+  }
 
   const defaultFollowUps = (): string[] => {
     const list: string[] = [];
@@ -79,7 +178,7 @@ function buildStructuredAnswer(
     const futureDays = Math.max(1, ctx.remainingDaysInMonth - 1);
     if (diff >= 0) {
       return {
-        direct: `Yes — you can afford ${fmt(askedAmount)} today.`,
+        direct: `Hi ${displayName}! Yes — you can afford ${fmt(askedAmount)} today.`,
         bullets: [
           `Safe-to-Spend right now: ${fmt(ctx.safeToSpendToday)}`,
           `Remaining today after spend: ${fmt(diff)}`,
@@ -101,7 +200,7 @@ function buildStructuredAnswer(
       ctx.projectedTomorrowSafeToSpend - overBy / futureDays
     );
     return {
-      direct: `No — ${fmt(askedAmount)} puts you ${fmt(overBy)} over today's limit.`,
+      direct: `Hi ${displayName}! ${fmt(askedAmount)} puts you ${fmt(overBy)} over today's limit.`,
       bullets: [
         `Current Safe-to-Spend today: ${fmt(ctx.safeToSpendToday)}`,
         `Overage if spent: ${fmt(overBy)}`,
@@ -118,7 +217,7 @@ function buildStructuredAnswer(
   // How much did I spend today?
   if (q.includes("spend today") || q.includes("spent today")) {
     return {
-      direct: `You've spent ${fmt(ctx.spentToday)} across ${
+      direct: `Hi ${displayName}! You've spent ${fmt(ctx.spentToday)} across ${
         ctx.todayExpensesCount
       } transaction${ctx.todayExpensesCount === 1 ? "" : "s"} today.`,
       bullets: [
@@ -146,7 +245,7 @@ function buildStructuredAnswer(
     );
     const left = Math.max(0, pool - ctx.alreadySpent);
     return {
-      direct: `Monthly discretionary spend is ${fmt(ctx.alreadySpent)} so far.`,
+      direct: `Hi ${displayName}! Monthly discretionary spend is ${fmt(ctx.alreadySpent)} so far.`,
       bullets: [
         `Monthly discretionary pool: ${fmt(pool)}`,
         `Remaining for ${ctx.remainingDaysInMonth} days: ${fmt(left)}`,
@@ -176,8 +275,8 @@ function buildStructuredAnswer(
     const futureDays = Math.max(1, ctx.remainingDaysInMonth - 1);
     return {
       direct: isOverToday
-        ? `Over plan by ${fmt(Math.abs(ctx.safeToSpendToday))} today.`
-        : `Yes — you're ON TRACK with ${fmt(
+        ? `Hi ${displayName}, you're over plan by ${fmt(Math.abs(ctx.safeToSpendToday))} today.`
+        : `Hi ${displayName}! You're ON TRACK with ${fmt(
             ctx.safeToSpendToday
           )} left today.`,
       bullets: [
@@ -208,7 +307,7 @@ function buildStructuredAnswer(
         ? Math.round((ctx.topCategory.amount / ctx.alreadySpent) * 100)
         : 0;
     return {
-      direct: `${ctx.topCategory.name} is your biggest category at ${fmt(
+      direct: `Hi ${displayName}! ${ctx.topCategory.name} is your biggest category at ${fmt(
         ctx.topCategory.amount
       )}.`,
       bullets: [
@@ -236,10 +335,10 @@ function buildStructuredAnswer(
     return {
       direct:
         pending.length > 0
-          ? `${pending.length} pending bill${
+          ? `Hi ${displayName}! You have ${pending.length} pending bill${
               pending.length > 1 ? "s" : ""
             } totaling ${fmt(pendingTotal)}.`
-          : `All fixed bills (${fmt(ctx.fixedBillsTotal)}) are cleared!`,
+          : `Hi ${displayName}! All fixed bills (${fmt(ctx.fixedBillsTotal)}) are cleared!`,
       bullets: [
         `Due within 12 hours: ${due12Count} bill${due12Count === 1 ? "" : "s"}`,
         `Due this week: ${ctx.upcomingBillsWeek?.length ?? 0} bill${
@@ -262,7 +361,7 @@ function buildStructuredAnswer(
 
   // Default overview
   return {
-    direct: `Safe-to-Spend today is ${fmt(ctx.safeToSpendToday)}.`,
+    direct: `Hi ${displayName}! Safe-to-Spend today is ${fmt(ctx.safeToSpendToday)}.`,
     bullets: [
       `Spent today: ${fmt(ctx.spentToday)} of ${fmt(ctx.todayAllowance)}`,
       `Monthly spent: ${fmt(ctx.alreadySpent)} (${ctx.remainingDaysInMonth} days left)`,

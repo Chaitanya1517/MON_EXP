@@ -14,13 +14,16 @@ import {
   AreaChart,
   Area,
 } from "recharts";
-import { Download, Sparkles, CheckCircle2 } from "lucide-react";
+import { Download, Sparkles, CheckCircle2, Share2 } from "lucide-react";
 import { useFinanceStore } from "@/store/useFinanceStore";
 import { calculateDailySummary, toDateKey } from "@/lib/finance";
+import { getCategoryMeta } from "@/lib/categories";
 import { formatINR } from "@/lib/format";
 import { useClientDate } from "@/lib/use-client-date";
 import { Button } from "@/components/ui/button";
 import { LottieMascot } from "@/components/lottie-mascot";
+import { SleepingPiggyIllustration } from "@/components/cartoon-illustrations";
+import { MonthlyStoryModal } from "@/components/monthly-story-modal";
 import Link from "next/link";
 
 interface CustomTooltipPayloadItem {
@@ -69,9 +72,12 @@ export default function ReportsPage() {
   const salaryConfig = useFinanceStore((s) => s.salaryConfig);
   const fixedBills = useFinanceStore((s) => s.fixedBills);
   const expenses = useFinanceStore((s) => s.expenses);
+  const customCategories = useFinanceStore((s) => s.customCategories);
+  const userName = useFinanceStore((s) => s.userName);
 
   const [isExporting, setIsExporting] = useState(false);
   const [showToast, setShowToast] = useState(false);
+  const [storyOpen, setStoryOpen] = useState(false);
 
   const baseDate = useMemo(
     () => clientDate ?? new Date(2026, 11, 22),
@@ -173,6 +179,32 @@ export default function ReportsPage() {
     )}) of monthly discretionary spend.`;
   }, [paidExpenses]);
 
+  const biggestCategorySummary = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const e of paidExpenses) {
+      totals.set(e.category, (totals.get(e.category) || 0) + e.amount);
+    }
+    let name = "General";
+    let amount = 0;
+    for (const [cat, amt] of totals.entries()) {
+      if (amt > amount) {
+        name = cat;
+        amount = amt;
+      }
+    }
+    const meta = getCategoryMeta(name, customCategories);
+    return { name, emoji: meta.emoji, amount };
+  }, [customCategories, paidExpenses]);
+
+  const monthLabel = new Intl.DateTimeFormat("en-IN", {
+    month: "short",
+    year: "numeric",
+  }).format(baseDate);
+  const safeScore = Math.max(
+    0,
+    Math.min(100, 100 - summary.utilizationPercent)
+  );
+
   const handleExportCSV = () => {
     if (isExporting) return;
     setIsExporting(true);
@@ -247,7 +279,15 @@ export default function ReportsPage() {
           </h1>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <Button
+            type="button"
+            onClick={() => setStoryOpen(true)}
+            className="min-h-[44px] rounded-2xl bg-gradient-to-r from-violet-500 via-purple-500 to-fuchsia-500 hover:from-violet-400 hover:to-fuchsia-400 text-white gap-2 cursor-pointer card-lift"
+          >
+            <Share2 className="h-4 w-4" />
+            <span>Share this Month</span>
+          </Button>
           {isExporting ? (
             <div className="h-11 px-4 rounded-2xl bg-zinc-900/70 border border-white/10 flex items-center gap-2">
               <LottieMascot variant="thinking" className="h-7 w-7" />
@@ -269,7 +309,7 @@ export default function ReportsPage() {
       {/* Smart Insight Card (Spans 2 columns) */}
       {paidExpenses.length === 0 ? (
         <section className="rounded-3xl bg-zinc-900/50 border border-white/5 py-14 px-6 text-center flex flex-col items-center justify-center">
-          <LottieMascot variant="wallet" className="h-24 w-24 mb-3" />
+          <SleepingPiggyIllustration className="h-24 w-28 mb-3" />
           <h2 className="text-lg font-semibold text-zinc-100">No data yet</h2>
           <p className="text-sm text-zinc-500 mt-1 max-w-sm">
             No expenses yet! Tap + to add your first one.
@@ -483,6 +523,16 @@ export default function ReportsPage() {
         </section>
         </div>
       )}
+
+      <MonthlyStoryModal
+        open={storyOpen}
+        onClose={() => setStoryOpen(false)}
+        userName={userName}
+        monthLabel={monthLabel}
+        totalSpent={summary.alreadySpent}
+        biggestCategory={biggestCategorySummary}
+        safeScore={safeScore}
+      />
     </div>
   );
 }

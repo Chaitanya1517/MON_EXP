@@ -22,6 +22,8 @@ import {
 } from "@/lib/finance";
 import { formatINR } from "@/lib/format";
 import { triggerCelebration } from "@/lib/celebrate";
+import { PdfStatementUploader } from "@/components/pdf-statement-uploader";
+import { CustomCategoriesCard } from "@/components/custom-categories-card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -53,6 +55,7 @@ export default function SalarySetupPage() {
   const storeFixedBills = useFinanceStore((s) => s.fixedBills);
   const storeDailyUsages = useFinanceStore((s) => s.dailyUsages);
   const saveSetup = useFinanceStore((s) => s.saveSetup);
+  const addFixedBill = useFinanceStore((s) => s.addFixedBill);
 
   // Local editable draft initialized from store
   const [monthlySalary, setMonthlySalary] = useState<string>(
@@ -177,6 +180,26 @@ export default function SalarySetupPage() {
           Enter your real monthly income, fixed EMIs/bills, and recurring daily usages. Everything computes live from your numbers.
         </p>
       </header>
+
+      <PdfStatementUploader
+        onApplyParsed={({ detectedSalary, detectedBills }) => {
+          if (detectedSalary !== null && detectedSalary > 0) {
+            setMonthlySalary(String(detectedSalary));
+          }
+          if (detectedBills.length > 0) {
+            for (const bill of detectedBills) {
+              addFixedBill({
+                name: bill.name,
+                amount: bill.amount,
+                dueDay: bill.dueDay,
+                category: bill.category,
+                isPaid: bill.isPaid,
+              });
+            }
+            setBills((prev) => [...prev, ...detectedBills]);
+          }
+        }}
+      />
 
       {/* Section A: Income */}
       <section className="rounded-3xl bg-zinc-900/50 border border-white/5 p-6 sm:p-7 space-y-5">
@@ -492,6 +515,8 @@ export default function SalarySetupPage() {
         )}
       </section>
 
+      <CustomCategoriesCard />
+
       {/* Live Split Bar Card */}
       <section className="rounded-3xl bg-zinc-900/50 border border-white/5 p-6 sm:p-7 space-y-5">
         <div className="flex items-center justify-between">
@@ -583,7 +608,7 @@ export default function SalarySetupPage() {
           type="button"
           onClick={handleSaveAndCalculate}
           disabled={totalIncome <= 0}
-          className="w-full sm:w-auto min-h-[48px] px-8 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white font-semibold shadow-[0_0_24px_rgba(99,102,241,0.4)] gap-2 cursor-pointer disabled:opacity-40"
+          className="w-full sm:w-auto min-h-[48px] px-8 rounded-2xl bg-gradient-to-r from-violet-500 via-purple-500 to-fuchsia-500 hover:from-violet-400 hover:to-fuchsia-400 text-white font-semibold shadow-[0_0_24px_rgba(168,85,247,0.45)] gap-2 cursor-pointer disabled:opacity-40"
         >
           <span>Save &amp; Calculate</span>
           <ArrowRight className="h-4 w-4" />
